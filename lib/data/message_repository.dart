@@ -19,11 +19,13 @@ class MessageRepository {
       createdAt: timestamp,
     );
     final state = await transport.send(message);
-    _messages.add(Message(
-      id: message.id,
-      body: message.body,
-      createdAt: message.createdAt,
-      state: state,
-    ));
+    _messages.add(
+      Message(
+        id: message.id,
+        body: message.body,
+        createdAt: message.createdAt,
+        state: state,
+      ),
+    );
   }
 }
