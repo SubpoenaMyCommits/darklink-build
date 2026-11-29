@@ -22,3 +22,7 @@ Local Flutter/Dart unavailable; local tests not run. PR #1 head d67a510 passed f
 
 ## Build verification increment
 The internal build workflow generates a web runner only if missing, builds an offline demonstration, and uploads the build and resolved dependency lockfile to the development repository Actions run. This is not a release or a native radio-capable build. Review generated files and commit platform runners and lockfile separately before reproducibility is claimed.
+
+## Native build increment
+PR #2 passed web compilation and artifact upload: https://github.com/TheLogsAreScreaming/NOTORYX-DARKLINK/actions/runs/46321953701.
+Android and Intel macOS debug jobs generate missing runners in CI, ensure tracked application source remains unchanged, resolve dependencies, format-check, analyze, test and compile. Artifacts remain internal to development; they are not signed distribution releases. Native device execution, Bluetooth/USB hardware, iOS, Windows and Linux remain unverified. Generated runners and dependency lockfiles still require review and commitment.
