@@ -75,18 +75,22 @@ class _InboxScreenState extends State<InboxScreen> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      decoration: const InputDecoration(labelText: 'Local message'),
+                      decoration: const InputDecoration(
+                        labelText: 'Local message',
+                      ),
                     ),
                   ),
                   TextButton(
-                    onPressed: _model.busy ? null : () async {
-                      final text = _controller.text;
-                      await _model.send(text);
-                      if (!mounted) return;
-                      if (!_model.failed && _controller.text == text) {
-                        _controller.clear();
-                      }
-                    },
+                    onPressed: _model.busy
+                        ? null
+                        : () async {
+                            final text = _controller.text;
+                            await _model.send(text);
+                            if (!mounted) return;
+                            if (!_model.failed && _controller.text == text) {
+                              _controller.clear();
+                            }
+                          },
                     child: const Text('Add'),
                   ),
                 ],
