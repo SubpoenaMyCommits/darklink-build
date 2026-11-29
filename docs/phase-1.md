@@ -18,4 +18,7 @@ MeshCore companion firmware exposes a binary interface over BLE and USB; adapter
 - Produce verified build before touching separate release repository.
 
 ## Verification
-Local Flutter/Dart unavailable; local tests not run. CI configured, results pending. No hardware tested. Current implementation is a local-only prototype, not a secure messenger.
+Local Flutter/Dart unavailable; local tests not run. PR #1 head d67a510 passed formatting, static analysis and tests on Flutter 3.35.7: https://github.com/TheLogsAreScreaming/NOTORYX-DARKLINK/actions/runs/46321542258. No hardware tested. Current implementation is a local-only prototype, not a secure messenger.
+
+## Build verification increment
+The internal build workflow generates a web runner only if missing, builds an offline demonstration, and uploads the build and resolved dependency lockfile to the development repository Actions run. This is not a release or a native radio-capable build. Review generated files and commit platform runners and lockfile separately before reproducibility is claimed.
