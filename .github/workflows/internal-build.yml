@@ -1,0 +1,41 @@
+name: Internal alpha build
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.35.7'
+      - name: Generate missing web runner
+        run: |
+          if [ ! -d web ]; then
+            flutter create --platforms=web --project-name notoryx_darklink --org org.notoryx --no-pub .
+          fi
+          git diff --exit-code -- lib test pubspec.yaml
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darklink-internal-web-preview
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darklink-generated-web-runner
+          path: |
+            web/
+            pubspec.lock
+          if-no-files-found: error
+          retention-days: 7
