@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+
+import 'data/message_repository.dart';
+import 'data/transport.dart';
+import 'ui/inbox_model.dart';
+
+void main() => runApp(const DarklinkApp());
+
+class DarklinkApp extends StatelessWidget {
+  const DarklinkApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'NOTORYX DARKLINK',
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      colorScheme: const ColorScheme.dark(
+        primary: Color(0xFFE8E8E8),
+        surface: Color(0xFF242424),
+      ),
+      scaffoldBackgroundColor: const Color(0xFF080808),
+      useMaterial3: true,
+    ),
+    home: const InboxScreen(),
+  );
+}
+
+class InboxScreen extends StatefulWidget {
+  const InboxScreen({super.key});
+
+  @override
+  State<InboxScreen> createState() => _InboxScreenState();
+}
+
+class _InboxScreenState extends State<InboxScreen> {
+  final _model = InboxModel(MessageRepository(OfflineTransport()));
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _model.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('NOTORYX DARKLINK')),
+    body: SafeArea(
+      child: ListenableBuilder(
+        listenable: _model,
+        builder: (context, _) => Column(
+          children: [
+            const ListTile(
+              leading: Icon(Icons.link_off),
+              title: Text('OFFLINE • ALPHA'),
+              subtitle: Text('Local demo only. No radio transmission.'),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final message in _model.messages)
+                    ListTile(
+                      title: Text(message.body),
+                      subtitle: Text(message.state.name),
+                    ),
+                ],
+              ),
+            ),
+            if (_model.failed) const Text('Message could not be saved.'),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      decoration: const InputDecoration(labelText: 'Local message'),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _model.busy ? null : () async {
+                      final text = _controller.text;
+                      await _model.send(text);
+                      if (!mounted) return;
+                      if (!_model.failed && _controller.text == text) {
+                        _controller.clear();
+                      }
+                    },
+                    child: const Text('Add'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
