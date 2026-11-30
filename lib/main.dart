@@ -35,6 +35,7 @@ class InboxScreen extends StatefulWidget {
 class _InboxScreenState extends State<InboxScreen> {
   final _model = InboxModel(MessageRepository(OfflineTransport()));
   final _controller = TextEditingController();
+  String _query = '';
 
   @override
   void dispose() {
@@ -56,6 +57,13 @@ class _InboxScreenState extends State<InboxScreen> {
               title: Text('OFFLINE • ALPHA'),
               subtitle: Text('Local demo only. No radio transmission.'),
             ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                decoration: const InputDecoration(labelText: 'Search messages'),
+                onChanged: (value) => setState(() => _query = value.trim()),
+              ),
+            ),
             Expanded(
               child: ListView(
                 children: [
@@ -65,10 +73,13 @@ class _InboxScreenState extends State<InboxScreen> {
                       subtitle: Text('Add a local message to begin.'),
                     ),
                   for (final message in _model.messages)
-                    ListTile(
-                      title: Text(message.body),
-                      subtitle: Text(message.state.name),
-                    ),
+                    if (message.body.toLowerCase().contains(
+                      _query.toLowerCase(),
+                    ))
+                      ListTile(
+                        title: Text(message.body),
+                        subtitle: Text(message.state.name),
+                      ),
                 ],
               ),
             ),
