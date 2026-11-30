@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notoryx_darklink/main.dart';
 
 void main() {
-  testWidgets('contact threads stay separate across navigation', (tester) async {
+  testWidgets('contact threads stay separate', (tester) async {
     await tester.pumpWidget(const DarklinkApp());
     await tester.tap(find.byTooltip('Contacts'));
     await tester.pumpAndSettle();
