@@ -7,7 +7,9 @@ import 'package:notoryx_darklink/ui/contact_screen.dart';
 import 'contact_repository_test.dart' show MemoryStore;
 
 void main() {
-  testWidgets('contact screen saves and removes a local contact', (tester) async {
+  testWidgets('contact screen saves and removes a local contact', (
+    tester,
+  ) async {
     final model = ContactModel(ContactRepository(MemoryStore()));
     addTearDown(model.dispose);
     await tester.pumpWidget(MaterialApp(home: ContactScreen(model: model)));
