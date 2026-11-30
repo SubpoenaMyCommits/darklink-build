@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'data/contact_repository.dart';
 import 'data/message_repository.dart';
+import 'data/private_store.dart';
 import 'data/transport.dart';
+import 'ui/contact_model.dart';
+import 'ui/contact_screen.dart';
 import 'ui/inbox_model.dart';
 
 void main() => runApp(const DarklinkApp());
@@ -34,11 +38,13 @@ class InboxScreen extends StatefulWidget {
 
 class _InboxScreenState extends State<InboxScreen> {
   final _model = InboxModel(MessageRepository(OfflineTransport()));
+  final _contacts = ContactModel(ContactRepository(SessionPrivateStore()));
   final _controller = TextEditingController();
   String _query = '';
 
   @override
   void dispose() {
+    _contacts.dispose();
     _controller.dispose();
     _model.dispose();
     super.dispose();
@@ -46,7 +52,20 @@ class _InboxScreenState extends State<InboxScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('NOTORYX DARKLINK')),
+    appBar: AppBar(
+      title: const Text('NOTORYX DARKLINK'),
+      actions: [
+        IconButton(
+          tooltip: 'Contacts',
+          icon: const Icon(Icons.contacts_outlined),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ContactScreen(model: _contacts),
+            ),
+          ),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: _model,
