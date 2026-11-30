@@ -18,14 +18,21 @@ class MessageRepository {
       body: text,
       createdAt: timestamp,
     );
-    final state = await transport.send(message);
-    _messages.add(
-      Message(
-        id: message.id,
-        body: message.body,
-        createdAt: message.createdAt,
-        state: state,
-      ),
-    );
+    final index = _messages.length;
+    _messages.add(_withState(message, DeliveryState.queued));
+    try {
+      final state = await transport.send(message);
+      _messages[index] = _withState(message, state);
+    } catch (_) {
+      _messages[index] = _withState(message, DeliveryState.failed);
+      rethrow;
+    }
   }
+
+  Message _withState(Message message, DeliveryState state) => Message(
+    id: message.id,
+    body: message.body,
+    createdAt: message.createdAt,
+    state: state,
+  );
 }
