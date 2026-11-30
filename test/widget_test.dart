@@ -31,5 +31,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Apple'), findsOneWidget);
     expect(find.text('Pear'), findsNothing);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search messages'),
+      'unknown',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No matching messages'), findsOneWidget);
   });
 }
