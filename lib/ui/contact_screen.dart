@@ -5,7 +5,15 @@ import 'contact_model.dart';
 
 /// Receives an already-provisioned repository through its model.
 class ContactScreen extends StatefulWidget {
-  const ContactScreen({super.key, required this.model});
+  const ContactScreen({
+    super.key,
+    required this.model,
+    this.onOpen,
+    this.onRemove,
+  });
+
+  final ValueChanged<Contact>? onOpen;
+  final ValueChanged<String>? onRemove;
 
   final ContactModel model;
 
@@ -96,9 +104,24 @@ class _ContactScreenState extends State<ContactScreen> {
                         _id.text = contact.id;
                         _name.text = contact.name;
                       },
+                leading: widget.onOpen == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Open conversation with ${contact.name}',
+                        onPressed: model.busy
+                            ? null
+                            : () => widget.onOpen!(contact),
+                        icon: const Icon(Icons.chat_outlined),
+                      ),
                 trailing: IconButton(
                   tooltip: 'Remove contact',
-                  onPressed: model.busy ? null : () => model.remove(contact.id),
+                  onPressed: model.busy
+                      ? null
+                      : () async {
+                          final onRemove = widget.onRemove;
+                          await model.remove(contact.id);
+                          if (!model.failed) onRemove?.call(contact.id);
+                        },
                   icon: const Icon(Icons.delete_outline),
                 ),
               ),
