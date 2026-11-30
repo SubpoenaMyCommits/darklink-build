@@ -59,6 +59,11 @@ class _InboxScreenState extends State<InboxScreen> {
             Expanded(
               child: ListView(
                 children: [
+                  if (_model.messages.isEmpty)
+                    const ListTile(
+                      title: Text('No messages yet'),
+                      subtitle: Text('Add a local message to begin.'),
+                    ),
                   for (final message in _model.messages)
                     ListTile(
                       title: Text(message.body),
