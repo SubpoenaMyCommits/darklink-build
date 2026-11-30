@@ -13,9 +13,14 @@ class ContactRepository {
     final raw = await _store.read(_key);
     if (raw == null) return const [];
     final rows = jsonDecode(raw) as List<dynamic>;
-    return List.unmodifiable(
-      rows.map((row) => Contact.fromJson(row as Map<String, dynamic>)),
-    );
+    final contacts = rows
+        .map((row) => Contact.fromJson(row as Map<String, dynamic>))
+        .toList();
+    if (contacts.map((contact) => contact.id).toSet().length !=
+        contacts.length) {
+      throw const FormatException('Duplicate stored contact IDs.');
+    }
+    return List.unmodifiable(contacts);
   }
 
   Future<void> replaceAll(List<Contact> contacts) async {
