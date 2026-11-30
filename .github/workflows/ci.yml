@@ -15,7 +15,7 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.35.7'
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test

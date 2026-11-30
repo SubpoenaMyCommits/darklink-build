@@ -24,7 +24,7 @@ jobs:
             flutter create --platforms=android --project-name notoryx_darklink --org org.notoryx --no-pub .
           fi
           git diff --exit-code -- lib test pubspec.yaml
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - run: flutter test --test-randomize-ordering-seed random
@@ -59,7 +59,7 @@ jobs:
             flutter create --platforms=macos --project-name notoryx_darklink --org org.notoryx --no-pub .
           fi
           git diff --exit-code -- lib test pubspec.yaml
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - run: flutter test --test-randomize-ordering-seed random
