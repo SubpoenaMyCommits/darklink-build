@@ -62,25 +62,25 @@ class _InboxScreenState extends State<InboxScreen> {
   }
 
   Widget _contactsButton(BuildContext context) => IconButton(
-      tooltip: 'Contacts',
-      icon: const Icon(Icons.contacts_outlined),
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => ContactScreen(
-            model: _contacts,
-            onRemove: _conversations.remove,
-            onOpen: (contact) => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => InboxScreen(
-                  title: contact.name,
-                  repository: _conversations.forContact(contact.id),
-                ),
+    tooltip: 'Contacts',
+    icon: const Icon(Icons.contacts_outlined),
+    onPressed: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContactScreen(
+          model: _contacts,
+          onRemove: _conversations.remove,
+          onOpen: (contact) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => InboxScreen(
+                title: contact.name,
+                repository: _conversations.forContact(contact.id),
               ),
             ),
           ),
         ),
       ),
-    );
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Scaffold(
