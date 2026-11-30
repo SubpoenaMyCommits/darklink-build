@@ -72,6 +72,13 @@ class _InboxScreenState extends State<InboxScreen> {
                       title: Text('No messages yet'),
                       subtitle: Text('Add a local message to begin.'),
                     ),
+                  if (_model.messages.isNotEmpty &&
+                      !_model.messages.any(
+                        (message) => message.body.toLowerCase().contains(
+                          _query.toLowerCase(),
+                        ),
+                      ))
+                    const ListTile(title: Text('No matching messages')),
                   for (final message in _model.messages)
                     if (message.body.toLowerCase().contains(
                       _query.toLowerCase(),
