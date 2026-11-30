@@ -44,6 +44,7 @@ class _ContactScreenState extends State<ContactScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            const Text('Contacts in this preview last for this session only.'),
             if (model.busy) const LinearProgressIndicator(),
             if (model.failed) const Text('Contact storage operation failed.'),
             if (!model.loaded)
