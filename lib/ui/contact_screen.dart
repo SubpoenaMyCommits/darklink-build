@@ -45,8 +45,7 @@ class _ContactScreenState extends State<ContactScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             if (model.busy) const LinearProgressIndicator(),
-            if (model.failed)
-              const Text('Contact storage operation failed.'),
+            if (model.failed) const Text('Contact storage operation failed.'),
             if (!model.loaded)
               TextButton(
                 onPressed: model.busy ? null : model.load,
