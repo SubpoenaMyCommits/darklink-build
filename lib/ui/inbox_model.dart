@@ -21,7 +21,7 @@ class InboxModel extends ChangeNotifier {
     notifyListeners();
     try {
       await _repository.send(text);
-    } on Exception {
+    } catch (_) {
       _failed = true;
     } finally {
       _busy = false;
