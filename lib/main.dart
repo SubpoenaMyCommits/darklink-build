@@ -31,7 +31,11 @@ class DarklinkApp extends StatelessWidget {
 }
 
 class InboxScreen extends StatefulWidget {
-  const InboxScreen({super.key, this.repository, this.title = 'NOTORYX DARKLINK'});
+  const InboxScreen({
+    super.key,
+    this.repository,
+    this.title = 'NOTORYX DARKLINK',
+  });
 
   final MessageRepository? repository;
   final String title;
@@ -57,32 +61,32 @@ class _InboxScreenState extends State<InboxScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.title),
-      actions: widget.repository != null ? null : [
-        IconButton(
-          tooltip: 'Contacts',
-          icon: const Icon(Icons.contacts_outlined),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ContactScreen(
-                model: _contacts,
-                onRemove: _conversations.remove,
-                onOpen: (contact) => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => InboxScreen(
-                      title: contact.name,
-                      repository: _conversations.forContact(contact.id),
-                    ),
-                  ),
+  Widget _contactsButton(BuildContext context) => IconButton(
+      tooltip: 'Contacts',
+      icon: const Icon(Icons.contacts_outlined),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ContactScreen(
+            model: _contacts,
+            onRemove: _conversations.remove,
+            onOpen: (contact) => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => InboxScreen(
+                  title: contact.name,
+                  repository: _conversations.forContact(contact.id),
                 ),
               ),
             ),
           ),
         ),
-      ],
+      ),
+    );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.title),
+      actions: widget.repository == null ? [_contactsButton(context)] : null,
     ),
     body: SafeArea(
       child: ListenableBuilder(
