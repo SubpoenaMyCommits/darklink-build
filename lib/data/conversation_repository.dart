@@ -14,14 +14,18 @@ class ConversationRepository {
   List<Message> history(String contactId) =>
       _conversations[contactId]?.messages ?? const [];
 
+  void remove(String contactId) => _conversations.remove(contactId.trim());
+
+  MessageRepository forContact(String contactId) {
+    final id = contactId.trim();
+    if (id.isEmpty) throw ArgumentError('Contact ID is required.');
+    return _conversations.putIfAbsent(id, () => MessageRepository(_transport));
+  }
+
   Future<void> send(String contactId, String body) async {
     final id = contactId.trim();
     if (id.isEmpty) throw ArgumentError('Contact ID is required.');
     if (body.trim().isEmpty) return;
-    final repository = _conversations.putIfAbsent(
-      id,
-      () => MessageRepository(_transport),
-    );
-    await repository.send(body);
+    await forContact(id).send(body);
   }
 }

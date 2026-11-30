@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data/contact_repository.dart';
+import 'data/conversation_repository.dart';
 import 'data/message_repository.dart';
 import 'data/private_store.dart';
 import 'data/transport.dart';
@@ -30,14 +31,24 @@ class DarklinkApp extends StatelessWidget {
 }
 
 class InboxScreen extends StatefulWidget {
-  const InboxScreen({super.key});
+  const InboxScreen({
+    super.key,
+    this.repository,
+    this.title = 'NOTORYX DARKLINK',
+  });
+
+  final MessageRepository? repository;
+  final String title;
 
   @override
   State<InboxScreen> createState() => _InboxScreenState();
 }
 
 class _InboxScreenState extends State<InboxScreen> {
-  final _model = InboxModel(MessageRepository(OfflineTransport()));
+  late final _model = InboxModel(
+    widget.repository ?? MessageRepository(OfflineTransport()),
+  );
+  final _conversations = ConversationRepository(OfflineTransport());
   final _contacts = ContactModel(ContactRepository(SessionPrivateStore()));
   final _controller = TextEditingController();
   String _query = '';
@@ -50,21 +61,32 @@ class _InboxScreenState extends State<InboxScreen> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('NOTORYX DARKLINK'),
-      actions: [
-        IconButton(
-          tooltip: 'Contacts',
-          icon: const Icon(Icons.contacts_outlined),
-          onPressed: () => Navigator.of(context).push(
+  Widget _contactsButton(BuildContext context) => IconButton(
+    tooltip: 'Contacts',
+    icon: const Icon(Icons.contacts_outlined),
+    onPressed: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContactScreen(
+          model: _contacts,
+          onRemove: _conversations.remove,
+          onOpen: (contact) => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => ContactScreen(model: _contacts),
+              builder: (_) => InboxScreen(
+                title: contact.name,
+                repository: _conversations.forContact(contact.id),
+              ),
             ),
           ),
         ),
-      ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.title),
+      actions: widget.repository == null ? [_contactsButton(context)] : null,
     ),
     body: SafeArea(
       child: ListenableBuilder(
