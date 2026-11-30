@@ -21,6 +21,14 @@ class MemoryStore implements PrivateStore {
 }
 
 void main() {
+  test('duplicate stored IDs fail closed', () async {
+    final store = MemoryStore();
+    store.values['darklink.contacts.v1'] =
+        '[{"id":"1","name":"Alice"},{"id":"1","name":"Bob"}]';
+    final repository = ContactRepository(store);
+    await expectLater(repository.load(), throwsFormatException);
+  });
+
   test('contacts round trip and can be cleared', () async {
     final store = MemoryStore();
     final repository = ContactRepository(store);
