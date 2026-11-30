@@ -97,9 +97,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       },
                 trailing: IconButton(
                   tooltip: 'Remove contact',
-                  onPressed: model.busy
-                      ? null
-                      : () => model.remove(contact.id),
+                  onPressed: model.busy ? null : () => model.remove(contact.id),
                   icon: const Icon(Icons.delete_outline),
                 ),
               ),
