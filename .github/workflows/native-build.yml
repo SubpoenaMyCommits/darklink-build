@@ -50,6 +50,10 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - run: flutter test --test-randomize-ordering-seed random
+      - name: Test companion identification frames
+        run: |
+          swiftc macos/Runner/CompanionProtocol.swift tool/usb-protocol/main.swift -o "$RUNNER_TEMP/probe-test"
+          "$RUNNER_TEMP/probe-test"
       - run: flutter build macos --debug
       - name: Launch the Intel app and test its Flutter window
         run: |
