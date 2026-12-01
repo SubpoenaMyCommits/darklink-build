@@ -1,7 +1,37 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSWindow, NSMenuDelegate {
+  private let companion = CompanionPort()
+
+  func menuNeedsUpdate(_ menu: NSMenu) {
+    menu.removeAllItems()
+    menu.addItem(withTitle: companion.status, action: nil, keyEquivalent: "")
+    menu.addItem(.separator())
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: "/dev")) ?? []
+    let ports = names.filter {
+      $0.hasPrefix("cu.") && ($0.lowercased().contains("usb") || $0.hasPrefix("cu.SLAB_"))
+    }.sorted()
+    if ports.isEmpty {
+      menu.addItem(withTitle: "No USB serial ports found", action: nil, keyEquivalent: "")
+    }
+    for name in ports {
+      let item = menu.addItem(withTitle: name, action: #selector(selectPort(_:)), keyEquivalent: "")
+      item.representedObject = "/dev/" + name
+      item.target = self
+    }
+    if companion.active {
+      menu.addItem(.separator())
+      menu.addItem(withTitle: "Disconnect", action: #selector(disconnectPort), keyEquivalent: "").target = self
+    }
+  }
+
+  @objc private func selectPort(_ sender: NSMenuItem) {
+    if let path = sender.representedObject as? String { companion.connect(path: path) }
+  }
+
+  @objc private func disconnectPort() { companion.disconnect() }
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -11,5 +41,11 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
+    let menu = NSMenu(title: "Companion")
+    menuNeedsUpdate(menu)
+    menu.delegate = self
+    let item = NSMenuItem(title: "Companion", action: nil, keyEquivalent: "")
+    item.submenu = menu
+    NSApp.mainMenu?.addItem(item)
   }
 }
