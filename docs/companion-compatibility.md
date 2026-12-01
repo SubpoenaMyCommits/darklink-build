@@ -1,6 +1,6 @@
 # Companion compatibility baseline
 
-The connection interface distinguishes Bluetooth, USB and simulator links. Only the local simulator is implemented. Its ready state signifies simulation readiness, not a verified radio handshake. The production message transport remains offline.
+The connection interface distinguishes Bluetooth, USB and simulator links. The simulator handles local connections. On Intel macOS, the Companion menu can also identify a USB serial device. Message delivery over radio and Bluetooth connectivity remain pending.
 
 Upstream protocol reference: https://github.com/meshcore-dev/MeshCore/blob/main/docs/companion_protocol.md
 
@@ -12,8 +12,6 @@ Upstream protocol reference: https://github.com/meshcore-dev/MeshCore/blob/main/
 - Verify contact retrieval and normal message delivery on a controlled network.
 - Do not report delivery based solely on local acceptance.
 - Record unsupported commands, timeouts and recovery behavior.
-
-No BLE or USB implementation, real device compatibility, or security guarantee is claimed by this increment.
 
 ## Prior baseline
 
