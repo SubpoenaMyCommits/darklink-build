@@ -18,29 +18,22 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.35.7'
-      - name: Generate Android runner in CI workspace
-        run: |
-          if [ ! -d android ]; then
-            flutter create --platforms=android --project-name notoryx_darklink --org org.notoryx --no-pub .
-          fi
-          git diff --exit-code -- lib test pubspec.yaml
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - run: flutter test --test-randomize-ordering-seed random
       - run: flutter build apk --debug
+      - name: Verify packaged Android launcher
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -1)
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='org.notoryx.notoryx_darklink'" "$RUNNER_TEMP/badging.txt"
+          grep -F "launchable-activity: name='org.notoryx.notoryx_darklink.MainActivity'" "$RUNNER_TEMP/badging.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: darklink-android-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: darklink-android-runner
-          path: |
-            android/
-            pubspec.lock
           if-no-files-found: error
           retention-days: 7
   macos-intel:
