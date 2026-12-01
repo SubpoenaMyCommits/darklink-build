@@ -1,8 +1,30 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow, NSMenuDelegate {
+class MainFlutterWindow: NSWindow, NSMenuDelegate, FlutterStreamHandler {
   private let companion = CompanionPort()
+
+  private var contactSink: FlutterEventSink?
+
+  private func publishContacts() {
+    var snapshot: [String: Any] = [
+      "connected": companion.identified, "loading": companion.refreshing
+    ]
+    snapshot["contacts"] = companion.contacts?.map { ["name": $0.name, "id": $0.publicKey] }
+    snapshot["error"] = companion.contactError
+    contactSink?(snapshot)
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    contactSink = events
+    publishContacts()
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    contactSink = nil
+    return nil
+  }
 
   func menuNeedsUpdate(_ menu: NSMenu) {
     menu.removeAllItems()
@@ -52,6 +74,16 @@ class MainFlutterWindow: NSWindow, NSMenuDelegate {
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
+
+    let messenger = flutterViewController.engine.binaryMessenger
+    FlutterEventChannel(name: "darklink/radioContacts", binaryMessenger: messenger).setStreamHandler(self)
+    companion.contactsChanged = { [weak self] in self?.publishContacts() }
+    FlutterMethodChannel(name: "darklink/companion", binaryMessenger: messenger).setMethodCallHandler {
+      [weak self] call, result in
+      guard call.method == "refreshContacts" else { result(FlutterMethodNotImplemented); return }
+      self?.companion.refreshContacts()
+      result(nil)
+    }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

@@ -35,3 +35,12 @@ unplugging. Identification uses 115200 baud. Messaging remains local.
 CI exercises the serial implementation with paired pseudo-terminals.
 Record the board, firmware, macOS version and unplug/reconnect result from
 a physical device before marking hardware compatibility verified.
+
+### Reading USB contacts
+
+On Intel macOS, identify a companion in the Companion menu, then open Contacts
+and select **Refresh radio contacts**. The menu also offers a refresh action.
+Names and full public keys appear after the radio finishes the list. A failed
+transfer preserves the last complete result for that session. Selecting another
+port clears it. Local contacts are managed separately. Hardware contact
+enumeration still requires a physical-device test.
