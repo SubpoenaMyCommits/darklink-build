@@ -18,3 +18,12 @@ No BLE or USB implementation, real device compatibility, or security guarantee i
 ## Prior baseline
 
 PR #3 native Android and Intel macOS compilation, analysis, tests and artifact upload passed: https://github.com/TheLogsAreScreaming/NOTORYX-DARKLINK/actions/runs/46322405393. Hardware execution remains unverified.
+
+## USB identification baseline
+
+The desktop probe targets protocol 14 at MeshCore revision
+[75b04ef](https://github.com/meshcore-dev/MeshCore/tree/75b04ef06def54b348400cb1b138afb6749ffd4f).
+The wire framing follows `src/helpers/ArduinoSerialInterface.cpp` and the device
+query and response layout follow `examples/companion_radio/MyMesh.cpp`.
+The probe reads the board and firmware strings. It excludes the Bluetooth PIN
+from the returned identity. Other protocol versions need their own verification.
