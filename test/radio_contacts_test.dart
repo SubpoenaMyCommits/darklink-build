@@ -13,7 +13,11 @@ void main() {
     late MockStreamHandlerEventSink sink;
     messenger.setMockStreamHandler(
       channel,
-      MockStreamHandler.inline(onListen: (_, events) => sink = events),
+      MockStreamHandler.inline(
+        onListen: (_, events) {
+          sink = events;
+        },
+      ),
     );
     final calls = <String>[];
     messenger.setMockMethodCallHandler(commands, (call) async {
