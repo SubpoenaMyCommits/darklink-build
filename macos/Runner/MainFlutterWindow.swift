@@ -42,6 +42,7 @@ class MainFlutterWindow: NSWindow, NSMenuDelegate {
 
     super.awakeFromNib()
     let menu = NSMenu(title: "Companion")
+    menuNeedsUpdate(menu)
     menu.delegate = self
     let item = NSMenuItem(title: "Companion", action: nil, keyEquivalent: "")
     item.submenu = menu
