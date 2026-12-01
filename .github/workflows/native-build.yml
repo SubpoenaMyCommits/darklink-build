@@ -53,17 +53,16 @@ jobs:
           channel: stable
           flutter-version: '3.35.7'
           architecture: x64
-      - name: Generate macOS runner in CI workspace
-        run: |
-          if [ ! -d macos ]; then
-            flutter create --platforms=macos --project-name notoryx_darklink --org org.notoryx --no-pub .
-          fi
-          git diff --exit-code -- lib test pubspec.yaml
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos
       - run: flutter test --test-randomize-ordering-seed random
       - run: flutter build macos --debug
+      - name: Launch the Intel app and test its Flutter window
+        run: |
+          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner \
+            -configuration Debug -destination 'platform=macOS,arch=x86_64' \
+            -parallel-testing-enabled NO
       - name: Archive app bundle preserving permissions
         run: |
           ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Debug/notoryx_darklink.app darklink-macos-intel-debug.zip
@@ -71,13 +70,5 @@ jobs:
         with:
           name: darklink-macos-intel-debug
           path: darklink-macos-intel-debug.zip
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: darklink-macos-runner
-          path: |
-            macos/
-            pubspec.lock
           if-no-files-found: error
           retention-days: 7
