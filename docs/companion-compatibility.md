@@ -27,3 +27,13 @@ The wire framing follows `src/helpers/ArduinoSerialInterface.cpp` and the device
 query and response layout follow `examples/companion_radio/MyMesh.cpp`.
 The probe reads the board and firmware strings. It excludes the Bluetooth PIN
 from the returned identity. Other protocol versions need their own verification.
+
+## Intel macOS USB identification
+
+Attach a MeshCore USB serial companion running firmware protocol 14. In the
+desktop app, open **Companion** and select its callout port. Reopen the menu
+to read the board and firmware, disconnect, or select a port again after
+unplugging. Identification uses 115200 baud. Messaging remains local.
+CI exercises the serial implementation with paired pseudo-terminals.
+Record the board, firmware, macOS version and unplug/reconnect result from
+a physical device before marking hardware compatibility verified.
