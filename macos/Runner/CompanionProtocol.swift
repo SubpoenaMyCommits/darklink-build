@@ -39,7 +39,13 @@ struct CompanionProbe {
   mutating func receive(_ bytes: [UInt8], now: TimeInterval) throws -> CompanionIdentity? {
     guard now < deadline else { throw Failure.timeout }
     for frame in try framer.receive(bytes) {
-      guard frame[0] == 13 else { continue }
+      if let identity = try identify(frame: frame) { return identity }
+    }
+    return nil
+  }
+
+  func identify(frame: [UInt8]) throws -> CompanionIdentity? {
+      guard frame.first == 13 else { return nil }
       guard frame.count >= 2 else { throw Failure.malformed }
       guard frame[1] == 14 else { throw Failure.unsupportedVersion }
       guard frame.count >= 82 else { throw Failure.malformed }
@@ -51,8 +57,6 @@ struct CompanionProbe {
         return String(decoding: bytes, as: UTF8.self)
       }
       return try CompanionIdentity(board: field(20..<60), firmware: field(60..<80))
-    }
-    return nil
   }
 }
 

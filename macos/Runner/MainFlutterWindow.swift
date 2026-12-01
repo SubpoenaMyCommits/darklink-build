@@ -20,6 +20,19 @@ class MainFlutterWindow: NSWindow, NSMenuDelegate {
       item.representedObject = "/dev/" + name
       item.target = self
     }
+    if companion.identified {
+      if let error = companion.contactError {
+        menu.addItem(withTitle: error, action: nil, keyEquivalent: "")
+      }
+      if let contacts = companion.contacts {
+        menu.addItem(withTitle: "Radio contacts: " + String(contacts.count), action: nil, keyEquivalent: "")
+      }
+      if companion.refreshing {
+        menu.addItem(withTitle: "Refreshing contacts…", action: nil, keyEquivalent: "")
+      } else {
+        menu.addItem(withTitle: "Refresh contacts", action: #selector(refreshContacts), keyEquivalent: "").target = self
+      }
+    }
     if companion.active {
       menu.addItem(.separator())
       menu.addItem(withTitle: "Disconnect", action: #selector(disconnectPort), keyEquivalent: "").target = self
@@ -29,6 +42,8 @@ class MainFlutterWindow: NSWindow, NSMenuDelegate {
   @objc private func selectPort(_ sender: NSMenuItem) {
     if let path = sender.representedObject as? String { companion.connect(path: path) }
   }
+
+  @objc private func refreshContacts() { companion.refreshContacts() }
 
   @objc private func disconnectPort() { companion.disconnect() }
 

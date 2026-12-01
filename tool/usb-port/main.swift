@@ -30,6 +30,16 @@ for _ in 0..<2 {
   let sent = reply.withUnsafeBytes { write(master, $0.baseAddress!, $0.count) }
   precondition(sent == reply.count)
   until { port.status == "Connected: A · B" }
+  port.refreshContacts()
+  until { poll(&event, 1, 0) == 1 }
+  let queryLength = query.withUnsafeMutableBytes { read(master, $0.baseAddress!, $0.count) }
+  precondition(queryLength == 4 && Array(query.prefix(4)) == ContactTransfer.query)
+  let empty: [UInt8] = [62, 5, 0, 2, 0, 0, 0, 0, 62, 5, 0, 4, 0, 0, 0, 0]
+  precondition(empty.withUnsafeBytes { write(master, $0.baseAddress!, $0.count) } == empty.count)
+  until { port.contacts == [] }
+  port.refreshContacts()
+  precondition(port.refreshing)
   close(master)
   until { !port.active }
+  precondition(port.contacts == [] && !port.refreshing && port.contactError != nil)
 }

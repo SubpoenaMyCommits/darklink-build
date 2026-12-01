@@ -7,6 +7,26 @@ final class CompanionPort {
   private var original = termios()
   private var timer: Timer?
   private var probe: CompanionProbe?
+  private var framer = CompanionFramer()
+  private var outgoing = CompanionProbe.query
+  private var transfer: ContactTransfer?
+  private var deadline: TimeInterval = 0
+  private(set) var identified = false
+  private(set) var contacts: [RadioContact]?
+  private(set) var contactError: String?
+  var contactsChanged: (() -> Void)?
+  var refreshing: Bool { transfer != nil }
+
+  func refreshContacts() {
+    guard identified, !refreshing else { return }
+    transfer = ContactTransfer()
+    outgoing = ContactTransfer.query
+    written = 0
+    deadline = ProcessInfo.processInfo.systemUptime + 10
+    contactError = nil
+    contactsChanged?()
+  }
+
   private var written = 0
   private(set) var status = "Disconnected"
   var active: Bool { descriptor >= 0 }
@@ -19,14 +39,22 @@ final class CompanionPort {
       Darwin.close(descriptor)
       descriptor = -1
     }
+    if refreshing { contactError = message }
+    transfer = nil
+    identified = false
+    framer = CompanionFramer()
     probe = nil
     status = message
+    contactsChanged?()
   }
 
   deinit { disconnect() }
 
   func connect(path: String) {
     disconnect()
+    contacts = nil
+    contactError = nil
+    contactsChanged?()
     let fd = Darwin.open(path, O_RDWR | O_NOCTTY | O_NONBLOCK | O_CLOEXEC)
     guard fd >= 0 else { status = "Could not open port"; return }
     guard tcgetattr(fd, &original) == 0, ioctl(fd, TIOCEXCL) == 0 else {
@@ -46,6 +74,7 @@ final class CompanionPort {
       return
     }
     written = 0
+    outgoing = CompanionProbe.query
     probe = CompanionProbe(now: ProcessInfo.processInfo.systemUptime)
     status = "Identifying companion…"
     let tick = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.pollPort() }
@@ -62,8 +91,8 @@ final class CompanionPort {
       disconnect("Device disconnected")
       return
     }
-    if written < CompanionProbe.query.count && event.revents & Int16(POLLOUT) != 0 {
-      let result = CompanionProbe.query.withUnsafeBytes { raw in
+    if written < outgoing.count && event.revents & Int16(POLLOUT) != 0 {
+      let result = outgoing.withUnsafeBytes { raw in
         Darwin.write(descriptor, raw.baseAddress!.advanced(by: written), raw.count - written)
       }
       if result > 0 { written += result }
@@ -81,9 +110,25 @@ final class CompanionPort {
       else if received <= 0 { disconnect("Device disconnected"); return }
     }
     do {
-      if let identity = try probe?.receive(Array(bytes.prefix(received)), now: ProcessInfo.processInfo.systemUptime) {
-        status = "Connected: " + identity.board + " · " + identity.firmware
-        probe = nil
+      let now = ProcessInfo.processInfo.systemUptime
+      _ = try probe?.receive([], now: now)
+      if refreshing && now >= deadline { disconnect("Contact refresh timed out"); return }
+      for frame in try framer.receive(Array(bytes.prefix(received))) {
+        if probe != nil {
+          if let identity = try probe?.identify(frame: frame) {
+            status = "Connected: " + identity.board + " · " + identity.firmware
+            probe = nil
+            identified = true
+            contactsChanged?()
+          }
+        } else if refreshing {
+          if [2, 3].contains(frame[0]) { deadline = now + 10 }
+          if let completed = try transfer?.receive(frame: frame) {
+            contacts = completed
+            transfer = nil
+            contactsChanged?()
+          }
+        }
       }
     } catch CompanionProbe.Failure.timeout {
       disconnect("Identification timed out")
