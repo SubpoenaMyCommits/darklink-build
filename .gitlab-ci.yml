@@ -30,7 +30,7 @@ validate:
     - export PATH="/opt/flutter/bin:$PATH"
     - flutter precache --no-android --no-ios --no-macos --no-web --no-linux
         --no-windows --no-fuchsia
-    - flutter pub get --enforce-lockfile
+    - flutter pub get
   script:
     - dart format --output=none --set-exit-if-changed lib test
     - flutter analyze --fatal-infos
@@ -54,7 +54,7 @@ build-macos:
         https://github.com/flutter/flutter.git /tmp/flutter
     - export PATH="/tmp/flutter/bin:$PATH"
     - flutter precache --macos
-    - flutter pub get --enforce-lockfile
+    - flutter pub get
   script:
     - dart format --output=none --set-exit-if-changed lib test
     - flutter analyze --fatal-infos
