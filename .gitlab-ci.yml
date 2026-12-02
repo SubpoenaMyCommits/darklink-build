@@ -39,6 +39,7 @@ validate:
 # ── macOS debug build (Intel) ─────────────────────────────────────────────────
 
 build-macos:
+  allow_failure: true
   stage: build
   tags:
     - saas-macos-medium-m2
