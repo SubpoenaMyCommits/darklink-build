@@ -26,6 +26,16 @@ query and response layout follow `examples/companion_radio/MyMesh.cpp`.
 The probe reads the board and firmware strings. It excludes the Bluetooth PIN
 from the returned identity. Other protocol versions need their own verification.
 
+### Hardware identification result — 2026-12-02
+
+- Device: RAK 3401
+- Firmware: v1.18.0-81dbae5
+- Protocol: 14
+- Host OS: macOS (Intel)
+- Connection: USB serial at 115200 baud
+- Contact transfer: 350 contacts enumerated, transfer complete
+- Disconnect / reconnect: not yet recorded
+
 ## Intel macOS USB identification
 
 Attach a MeshCore USB serial companion running firmware protocol 14. In the
