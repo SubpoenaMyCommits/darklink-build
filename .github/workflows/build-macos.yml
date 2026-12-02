@@ -1,0 +1,64 @@
+name: build-macos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+          cache: true
+
+      - name: Install CocoaPods
+        run: brew install cocoapods
+
+      - name: pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test --test-randomize-ordering-seed random
+
+      - name: Compile Swift probe tools
+        run: |
+          swiftc macos/Runner/CompanionProtocol.swift tool/usb-protocol/main.swift \
+            -o /tmp/probe-test
+          /tmp/probe-test
+          swiftc macos/Runner/CompanionProtocol.swift macos/Runner/CompanionPort.swift \
+            tool/usb-port/main.swift -o /tmp/port-test
+          /tmp/port-test
+
+      - name: Build macOS app
+        run: flutter build macos --debug
+
+      - name: Run XCTests
+        run: |
+          xcodebuild test \
+            -workspace macos/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -parallel-testing-enabled NO
+
+      - name: Archive
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/macos/Build/Products/Debug/notoryx_darklink.app \
+            darklink-macos-debug.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darklink-macos-debug
+          path: darklink-macos-debug.zip
+          retention-days: 7
