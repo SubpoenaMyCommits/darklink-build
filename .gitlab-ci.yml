@@ -36,11 +36,12 @@ validate:
     - flutter analyze --fatal-infos
     - flutter test --test-randomize-ordering-seed random
 
-# ── macOS debug build (Intel) ─────────────────────────────────────────────────
+# ── macOS debug build — main branch only ─────────────────────────────────────
 
 build-macos:
-  allow_failure: true
   stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   tags:
     - saas-macos-medium-m2
   variables:
