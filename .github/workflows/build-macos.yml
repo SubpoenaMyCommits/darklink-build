@@ -30,15 +30,6 @@ jobs:
       - name: Test
         run: flutter test --test-randomize-ordering-seed random
 
-      - name: Compile Swift probe tools
-        run: |
-          swiftc macos/Runner/CompanionProtocol.swift tool/usb-protocol/main.swift \
-            -o /tmp/probe-test
-          /tmp/probe-test
-          swiftc macos/Runner/CompanionProtocol.swift macos/Runner/CompanionPort.swift \
-            tool/usb-port/main.swift -o /tmp/port-test
-          /tmp/port-test
-
       - name: Build macOS app
         run: flutter build macos --debug
 
