@@ -17,19 +17,64 @@ final class CompanionPort {
   var contactsChanged: (() -> Void)?
   var refreshing: Bool { transfer != nil }
 
+  // MARK: – Contact refresh
+
   func refreshContacts() {
     guard identified, !refreshing else { return }
     transfer = ContactTransfer()
-    outgoing = ContactTransfer.query
-    written = 0
+    enqueue(ContactTransfer.query)
     deadline = ProcessInfo.processInfo.systemUptime + 10
     contactError = nil
     contactsChanged?()
   }
 
+  // MARK: – Messaging
+
+  private(set) var messagingReady = false
+  private var appStartSent = false
+  private var fetching = false
+  private var pendingSentAck: UInt32? = nil
+  var messageReceived: ((IncomingMessage) -> Void)?
+  var messageSent: ((SentResult) -> Void)?
+  var messageConfirmed: ((UInt32) -> Void)? // called with the ack value from PUSH_CODE_SEND_CONFIRMED
+
+  func sendMessage(recipientKeyHex: String, text: String) -> Bool {
+    guard messagingReady, !fetching else { return false }
+    guard let frame = MessageOut.frame(
+      recipientKeyHex: recipientKeyHex,
+      text: text,
+      timestamp: UInt32(Date().timeIntervalSince1970)
+    ) else { return false }
+    enqueue(frame)
+    return true
+  }
+
+  func fetchMessages() {
+    guard messagingReady, !fetching else { return }
+    fetching = true
+    enqueue(MessageFetch.query)
+  }
+
+  // MARK: – Command queue
+
+  private var commandQueue: [[UInt8]] = []
   private var written = 0
   private(set) var status = "Disconnected"
   var active: Bool { descriptor >= 0 }
+
+  private func enqueue(_ frame: [UInt8]) {
+    if outgoing.isEmpty && written == 0 {
+      outgoing = frame
+    } else {
+      commandQueue.append(frame)
+    }
+  }
+
+  private func dequeueNext() {
+    guard !commandQueue.isEmpty else { return }
+    outgoing = commandQueue.removeFirst()
+    written = 0
+  }
 
   func disconnect(_ message: String = "Disconnected") {
     timer?.invalidate()
@@ -44,6 +89,13 @@ final class CompanionPort {
     identified = false
     framer = CompanionFramer()
     probe = nil
+    messagingReady = false
+    appStartSent = false
+    fetching = false
+    pendingSentAck = nil
+    commandQueue.removeAll()
+    outgoing = []
+    written = 0
     status = message
     contactsChanged?()
   }
@@ -74,6 +126,7 @@ final class CompanionPort {
       return
     }
     written = 0
+    commandQueue.removeAll()
     outgoing = CompanionProbe.query
     probe = CompanionProbe(now: ProcessInfo.processInfo.systemUptime)
     status = "Identifying companion…"
@@ -101,6 +154,10 @@ final class CompanionPort {
         return
       }
     }
+    // Dequeue next command once the current one is fully written.
+    if written >= outgoing.count && !commandQueue.isEmpty {
+      dequeueNext()
+    }
 
     var bytes = [UInt8](repeating: 0, count: 512)
     var received = 0
@@ -114,26 +171,88 @@ final class CompanionPort {
       _ = try probe?.receive([], now: now)
       if refreshing && now >= deadline { disconnect("Contact refresh timed out"); return }
       for frame in try framer.receive(Array(bytes.prefix(received))) {
-        if probe != nil {
-          if let identity = try probe?.identify(frame: frame) {
-            status = "Connected: " + identity.board + " · " + identity.firmware
-            probe = nil
-            identified = true
-            contactsChanged?()
-          }
-        } else if refreshing {
-          if [2, 3].contains(frame[0]) { deadline = now + 10 }
-          if let completed = try transfer?.receive(frame: frame) {
-            contacts = completed
-            transfer = nil
-            contactsChanged?()
-          }
-        }
+        try processFrame(frame, now: now)
       }
     } catch CompanionProbe.Failure.timeout {
       disconnect("Identification timed out")
     } catch {
       disconnect("Unsupported or malformed device reply")
+    }
+  }
+
+  private func processFrame(_ frame: [UInt8], now: TimeInterval) throws {
+    guard let code = frame.first else { return }
+
+    if probe != nil {
+      guard let identity = try probe?.identify(frame: frame) else { return }
+      status = "Connected: " + identity.board + " · " + identity.firmware
+      probe = nil
+      identified = true
+      // Kick off app-start to enable messaging.
+      if !appStartSent {
+        appStartSent = true
+        enqueue(AppStart.query)
+      }
+      contactsChanged?()
+      return
+    }
+
+    // RESP_CODE_SELF_INFO (5) — app-start acknowledged.
+    if code == 5 && !messagingReady {
+      messagingReady = true
+      contactsChanged?()
+      // Fetch any messages that arrived while we were identifying.
+      fetchMessages()
+      return
+    }
+
+    // Push notifications can arrive at any time.
+    if code == 0x83 { // PUSH_CODE_MSG_WAITING
+      if !fetching { fetchMessages() }
+      return
+    }
+    if code == 0x82 { // PUSH_CODE_SEND_CONFIRMED
+      guard frame.count >= 5 else { return }
+      let ack = frame[1..<5].enumerated().reduce(UInt32(0)) { $0 | (UInt32($1.element) << (8 * $1.offset)) }
+      messageConfirmed?(ack)
+      return
+    }
+
+    // Contact transfer frames.
+    if refreshing {
+      if [2, 3].contains(code) { deadline = now + 10 }
+      if let completed = try? transfer?.receive(frame: frame) {
+        contacts = completed
+        transfer = nil
+        contactsChanged?()
+      }
+      return
+    }
+
+    // Message fetch responses.
+    if fetching {
+      if code == 10 { // RESP_CODE_NO_MORE_MESSAGES
+        fetching = false
+        return
+      }
+      if code == 7 || code == 16, let msg = IncomingMessage.parse(frame: frame) {
+        messageReceived?(msg)
+        // Keep fetching until NO_MORE_MESSAGES.
+        enqueue(MessageFetch.query)
+        return
+      }
+      // Channel messages (8, 17) or unexpected: stop fetching.
+      if code == 8 || code == 17 {
+        enqueue(MessageFetch.query)
+        return
+      }
+      fetching = false
+      return
+    }
+
+    // RESP_CODE_SENT (6) — reply to CMD_SEND_TXT_MSG.
+    if code == 6, let result = SentResult.parse(frame: frame) {
+      messageSent?(result)
     }
   }
 }

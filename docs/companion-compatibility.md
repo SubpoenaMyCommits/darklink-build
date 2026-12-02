@@ -44,3 +44,15 @@ Names and full public keys appear after the radio finishes the list. A failed
 transfer preserves the last complete result for that session. Selecting another
 port clears it. Local contacts are managed separately. Hardware contact
 enumeration still requires a physical-device test.
+
+### Radio messaging over USB
+
+After identification, the companion layer sends CMD_APP_START and waits for
+RESP_CODE_SELF_INFO (5) before marking messaging ready. The Contacts screen
+shows a chevron on each contact and taps open a per-contact thread once
+messaging is ready. Outgoing messages display a pending clock icon, upgrade to
+a single tick on RESP_CODE_SENT (6), and show double ticks on
+PUSH_CODE_SEND_CONFIRMED (0x82). Incoming messages from RESP_CODE_CONTACT_MSG_RECV
+(7) or V3 (16) show SNR when available. PUSH_CODE_MSG_WAITING (0x83) triggers
+an immediate fetch cycle. All messaging requires a physical-device test before
+marking hardware compatibility verified.

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../data/radio_message_repository.dart';
+import 'radio_chat.dart';
 
 class RadioContacts extends StatefulWidget {
   const RadioContacts({super.key});
@@ -13,7 +15,20 @@ class _RadioContactsState extends State<RadioContacts> {
   late final _events = const EventChannel(
     'darklink/radioContacts',
   ).receiveBroadcastStream();
+  final _repo = RadioMessageRepository();
   String? _commandError;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo.start();
+  }
+
+  @override
+  void dispose() {
+    _repo.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     setState(() => _commandError = null);
@@ -24,6 +39,20 @@ class _RadioContactsState extends State<RadioContacts> {
     }
   }
 
+  void _openChat(String contactKey, String contactName) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          body: RadioChat(
+            repository: _repo,
+            contactKey: contactKey,
+            contactName: contactName,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => StreamBuilder<dynamic>(
     stream: _events,
@@ -31,6 +60,7 @@ class _RadioContactsState extends State<RadioContacts> {
       final state = event.data as Map?;
       final connected = state?['connected'] == true;
       final loading = state?['loading'] == true;
+      final messagingReady = state?['messagingReady'] == true;
       final contacts = state?['contacts'] as List?;
       final error = state?['error'] as String? ?? _commandError;
       return Column(
@@ -43,6 +73,8 @@ class _RadioContactsState extends State<RadioContacts> {
             const LinearProgressIndicator()
           else if (!connected)
             const Text('Select a USB device in the Companion menu.'),
+          if (connected && !messagingReady)
+            const Text('Waiting for messaging…'),
           if (error != null) Text(error),
           TextButton(
             onPressed: connected && !loading ? _refresh : null,
@@ -60,6 +92,13 @@ class _RadioContactsState extends State<RadioContacts> {
                     : contact['name'] as String,
               ),
               subtitle: SelectableText(contact['id'] as String),
+              trailing: messagingReady ? const Icon(Icons.chevron_right) : null,
+              onTap: messagingReady
+                  ? () => _openChat(
+                      contact['id'] as String,
+                      contact['name'] as String,
+                    )
+                  : null,
             ),
         ],
       );

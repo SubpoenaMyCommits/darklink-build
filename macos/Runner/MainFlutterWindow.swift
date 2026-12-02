@@ -1,29 +1,38 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow, NSMenuDelegate, FlutterStreamHandler {
+// Routes a single FlutterEventChannel's listen/cancel callbacks to closures.
+private final class ChannelSinkRouter: NSObject, FlutterStreamHandler {
+  var onListen: ((FlutterEventSink?) -> Void)?
+  func onListen(withArguments _: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    onListen?(events); return nil
+  }
+  func onCancel(withArguments _: Any?) -> FlutterError? {
+    onListen?(nil); return nil
+  }
+}
+
+class MainFlutterWindow: NSWindow, NSMenuDelegate {
   private let companion = CompanionPort()
 
   private var contactSink: FlutterEventSink?
+  private var messageSink: FlutterEventSink?
+
+  private let contactRouter = ChannelSinkRouter()
+  private let messageRouter = ChannelSinkRouter()
 
   private func publishContacts() {
     var snapshot: [String: Any] = [
-      "connected": companion.identified, "loading": companion.refreshing
+      "connected": companion.identified, "loading": companion.refreshing,
+      "messagingReady": companion.messagingReady,
     ]
     snapshot["contacts"] = companion.contacts?.map { ["name": $0.name, "id": $0.publicKey] }
     snapshot["error"] = companion.contactError
     contactSink?(snapshot)
   }
 
-  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
-    contactSink = events
-    publishContacts()
-    return nil
-  }
-
-  func onCancel(withArguments arguments: Any?) -> FlutterError? {
-    contactSink = nil
-    return nil
+  private func publishMessage(_ event: [String: Any]) {
+    messageSink?(event)
   }
 
   func menuNeedsUpdate(_ menu: NSMenu) {
@@ -76,13 +85,61 @@ class MainFlutterWindow: NSWindow, NSMenuDelegate, FlutterStreamHandler {
     self.setFrame(windowFrame, display: true)
 
     let messenger = flutterViewController.engine.binaryMessenger
-    FlutterEventChannel(name: "darklink/radioContacts", binaryMessenger: messenger).setStreamHandler(self)
+
+    contactRouter.onListen = { [weak self] sink in
+      self?.contactSink = sink
+      self?.publishContacts()
+    }
+    FlutterEventChannel(name: "darklink/radioContacts", binaryMessenger: messenger)
+      .setStreamHandler(contactRouter)
+
+    messageRouter.onListen = { [weak self] sink in self?.messageSink = sink }
+    FlutterEventChannel(name: "darklink/radioMessages", binaryMessenger: messenger)
+      .setStreamHandler(messageRouter)
+
     companion.contactsChanged = { [weak self] in self?.publishContacts() }
+
+    companion.messageReceived = { [weak self] msg in
+      var event: [String: Any] = [
+        "type": "received",
+        "senderKeyPrefix": msg.senderKeyPrefix,
+        "text": msg.text,
+        "timestamp": msg.timestamp,
+        "pathLen": msg.pathLen,
+      ]
+      if let snr = msg.snr { event["snr"] = snr }
+      self?.publishMessage(event)
+    }
+    companion.messageSent = { [weak self] result in
+      self?.publishMessage([
+        "type": "sent",
+        "ack": result.ack,
+        "timeout": result.estimatedTimeout,
+        "flooded": result.flooded,
+      ])
+    }
+    companion.messageConfirmed = { [weak self] ack in
+      self?.publishMessage(["type": "confirmed", "ack": ack])
+    }
+
     FlutterMethodChannel(name: "darklink/companion", binaryMessenger: messenger).setMethodCallHandler {
       [weak self] call, result in
-      guard call.method == "refreshContacts" else { result(FlutterMethodNotImplemented); return }
-      self?.companion.refreshContacts()
-      result(nil)
+      switch call.method {
+      case "refreshContacts":
+        self?.companion.refreshContacts()
+        result(nil)
+      case "sendMessage":
+        guard let args = call.arguments as? [String: Any],
+              let key = args["recipientKey"] as? String,
+              let text = args["text"] as? String else {
+          result(FlutterError(code: "INVALID_ARGS", message: "recipientKey and text required", details: nil))
+          return
+        }
+        let sent = self?.companion.sendMessage(recipientKeyHex: key, text: text) ?? false
+        result(sent)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
     }
 
     RegisterGeneratedPlugins(registry: flutterViewController)
