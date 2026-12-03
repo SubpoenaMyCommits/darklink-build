@@ -30,7 +30,7 @@ jobs:
       - name: Test
         run: flutter test --test-randomize-ordering-seed random
 
-      - name: Build macOS app (arm64)
+      - name: Flutter setup (generates xcconfig + pods)
         run: flutter build macos --debug
 
       - name: Run XCTests
@@ -42,10 +42,10 @@ jobs:
             -destination 'platform=macOS' \
             -parallel-testing-enabled NO
 
-      - name: Cross-compile Runner binary for x86_64
+      - name: Build x86_64 (cross-compile on Apple Silicon)
         run: |
-          # Flutter debug frameworks are universal (arm64+x86_64).
-          # Rebuild only the Runner binary targeting Intel.
+          # Flutter's xcframeworks contain both arm64 and x86_64 slices.
+          # xcodebuild picks the x86_64 slice when ARCHS=x86_64.
           xcodebuild build \
             -workspace macos/Runner.xcworkspace \
             -scheme Runner \
@@ -53,18 +53,20 @@ jobs:
             ARCHS=x86_64 \
             ONLY_ACTIVE_ARCH=NO \
             VALID_ARCHS=x86_64 \
-            BUILD_DIR="$(pwd)/build/macos/Build" \
-            SYMROOT="$(pwd)/build/macos/Build"
+            SYMROOT="$(pwd)/build/x86_64"
 
-      - name: Verify x86_64
+      - name: Verify architecture
         run: |
           lipo -info \
-            build/macos/Build/Products/Debug/notoryx_darklink.app/Contents/MacOS/notoryx_darklink
+            build/x86_64/Debug/notoryx_darklink.app/Contents/MacOS/notoryx_darklink
+          echo "--- FlutterMacOS ---"
+          lipo -info \
+            "build/x86_64/Debug/notoryx_darklink.app/Contents/Frameworks/FlutterMacOS.framework/Versions/A/FlutterMacOS"
 
-      - name: Archive
+      - name: Archive x86_64 build
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
-            build/macos/Build/Products/Debug/notoryx_darklink.app \
+            build/x86_64/Debug/notoryx_darklink.app \
             darklink-macos-x86_64-debug.zip
 
       - uses: actions/upload-artifact@v4
