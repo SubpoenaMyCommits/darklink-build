@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
 import 'data/contact_repository.dart';
@@ -7,6 +9,7 @@ import 'data/private_store.dart';
 import 'data/transport.dart';
 import 'ui/contact_model.dart';
 import 'ui/contact_screen.dart';
+import 'ui/home.dart';
 import 'ui/inbox_model.dart';
 
 void main() => runApp(const DarklinkApp());
@@ -26,7 +29,7 @@ class DarklinkApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xFF080808),
       useMaterial3: true,
     ),
-    home: const InboxScreen(),
+    home: Platform.isMacOS ? const DarklinkHome() : const InboxScreen(),
   );
 }
 

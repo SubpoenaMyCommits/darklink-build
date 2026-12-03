@@ -4,7 +4,7 @@ import 'package:notoryx_darklink/main.dart';
 
 void main() {
   testWidgets('contact threads stay separate', (tester) async {
-    await tester.pumpWidget(const DarklinkApp());
+    await tester.pumpWidget(const MaterialApp(home: InboxScreen()));
     await tester.tap(find.byTooltip('Contacts'));
     await tester.pumpAndSettle();
     for (final name in ['Alice', 'Bob']) {

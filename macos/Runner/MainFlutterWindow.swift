@@ -28,6 +28,7 @@ class MainFlutterWindow: NSWindow, NSMenuDelegate {
     ]
     snapshot["contacts"] = companion.contacts?.map { ["name": $0.name, "id": $0.publicKey] }
     snapshot["error"] = companion.contactError
+    snapshot["status"] = companion.status
     contactSink?(snapshot)
   }
 

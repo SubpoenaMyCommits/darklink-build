@@ -9,11 +9,15 @@ class RadioChat extends StatefulWidget {
     required this.repository,
     required this.contactKey,
     required this.contactName,
+    this.showBackButton = true,
+    this.messagingReady = true,
   });
 
   final RadioMessageRepository repository;
   final String contactKey;
   final String contactName;
+  final bool showBackButton;
+  final bool messagingReady;
 
   @override
   State<RadioChat> createState() => _RadioChatState();
@@ -52,7 +56,7 @@ class _RadioChatState extends State<RadioChat> {
 
   Future<void> _send() async {
     final text = _input.text.trim();
-    if (text.isEmpty || _sending) return;
+    if (text.isEmpty || _sending || !widget.messagingReady) return;
     setState(() => _sending = true);
     _input.clear();
     await widget.repository.send(widget.contactKey, text);
@@ -67,8 +71,11 @@ class _RadioChatState extends State<RadioChat> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             children: [
-              BackButton(onPressed: () => Navigator.of(context).pop()),
-              const SizedBox(width: 4),
+              if (widget.showBackButton) ...[
+                BackButton(onPressed: () => Navigator.of(context).pop()),
+                const SizedBox(width: 4),
+              ] else
+                const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   widget.contactName.isEmpty
@@ -81,6 +88,18 @@ class _RadioChatState extends State<RadioChat> {
             ],
           ),
         ),
+        if (!widget.messagingReady)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            color: Theme.of(context).colorScheme.surface,
+            child: Text(
+              'Waiting for radio...',
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: const Color(0xFFFF9800)),
+            ),
+          ),
         const Divider(height: 1),
         Expanded(
           child: _messages.isEmpty
@@ -116,7 +135,7 @@ class _RadioChatState extends State<RadioChat> {
               ),
               const SizedBox(width: 8),
               IconButton.filled(
-                onPressed: _sending ? null : _send,
+                onPressed: _sending || !widget.messagingReady ? null : _send,
                 icon: _sending
                     ? const SizedBox(
                         width: 18,

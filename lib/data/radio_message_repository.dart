@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import '../domain/radio_message.dart';
 
-// In-memory store keyed by contact public key (or senderKeyPrefix for received).
+// In-memory store keyed by the first 12 hex chars of the contact's public key.
 // Listens on darklink/radioMessages and exposes a per-contact message stream.
 class RadioMessageRepository {
   static const _events = EventChannel('darklink/radioMessages');
@@ -14,11 +14,25 @@ class RadioMessageRepository {
   StreamSubscription<dynamic>? _sub;
   int _idCounter = 0;
 
-  Stream<List<RadioMessage>> messagesFor(String contactKey) =>
-      _controller.stream.map((snap) => snap[contactKey] ?? const []);
+  // Normalise any key to its first 12 hex chars so outgoing (full key) and
+  // incoming (senderKeyPrefix, 12 chars) end up in the same thread.
+  static String _normalize(String key) =>
+      key.length > 12 ? key.substring(0, 12) : key;
 
-  List<RadioMessage> currentFor(String contactKey) =>
-      List.unmodifiable(_messagesById[contactKey] ?? const []);
+  Stream<Map<String, List<RadioMessage>>> get allMessages => _controller.stream;
+
+  Map<String, List<RadioMessage>> get currentMessages =>
+      Map.unmodifiable(_messagesById);
+
+  Stream<List<RadioMessage>> messagesFor(String contactKey) {
+    final k = _normalize(contactKey);
+    return _controller.stream.map((snap) => snap[k] ?? const []);
+  }
+
+  List<RadioMessage> currentFor(String contactKey) {
+    final k = _normalize(contactKey);
+    return List.unmodifiable(_messagesById[k] ?? const []);
+  }
 
   void start() {
     _sub ??= _events.receiveBroadcastStream().listen(_handle, onError: (_) {});
@@ -30,10 +44,11 @@ class RadioMessageRepository {
   }
 
   Future<bool> send(String recipientKey, String text) async {
+    final keyPrefix = _normalize(recipientKey);
     final id = 'out-${_idCounter++}';
     final ts = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _upsert(
-      recipientKey,
+      keyPrefix,
       RadioMessage(
         id: id,
         text: text,
@@ -50,7 +65,7 @@ class RadioMessageRepository {
         }) ??
         false;
     if (!ok) {
-      _updateState(recipientKey, id, RadioMessageState.sent); // best-effort
+      _updateState(keyPrefix, id, RadioMessageState.sent); // best-effort
     }
     return ok;
   }
