@@ -4,7 +4,7 @@ import 'package:notoryx_darklink/main.dart';
 
 void main() {
   testWidgets('offline demo adds a local message', (tester) async {
-    await tester.pumpWidget(const DarklinkApp());
+    await tester.pumpWidget(const MaterialApp(home: InboxScreen()));
     await tester.enterText(
       find.widgetWithText(TextField, 'Local message'),
       'hello',
@@ -16,7 +16,7 @@ void main() {
   });
 
   testWidgets('search filters local messages', (tester) async {
-    await tester.pumpWidget(const DarklinkApp());
+    await tester.pumpWidget(const MaterialApp(home: InboxScreen()));
     final composer = find.widgetWithText(TextField, 'Local message');
     await tester.enterText(composer, 'Apple');
     await tester.tap(find.text('Add'));

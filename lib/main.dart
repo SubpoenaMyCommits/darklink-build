@@ -1,7 +1,15 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
+import 'data/contact_repository.dart';
+import 'data/conversation_repository.dart';
 import 'data/message_repository.dart';
+import 'data/private_store.dart';
 import 'data/transport.dart';
+import 'ui/contact_model.dart';
+import 'ui/contact_screen.dart';
+import 'ui/home.dart';
 import 'ui/inbox_model.dart';
 
 void main() => runApp(const DarklinkApp());
@@ -21,32 +29,68 @@ class DarklinkApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xFF080808),
       useMaterial3: true,
     ),
-    home: const InboxScreen(),
+    home: Platform.isMacOS ? const DarklinkHome() : const InboxScreen(),
   );
 }
 
 class InboxScreen extends StatefulWidget {
-  const InboxScreen({super.key});
+  const InboxScreen({
+    super.key,
+    this.repository,
+    this.title = 'NOTORYX DARKLINK',
+  });
+
+  final MessageRepository? repository;
+  final String title;
 
   @override
   State<InboxScreen> createState() => _InboxScreenState();
 }
 
 class _InboxScreenState extends State<InboxScreen> {
-  final _model = InboxModel(MessageRepository(OfflineTransport()));
+  late final _model = InboxModel(
+    widget.repository ?? MessageRepository(OfflineTransport()),
+  );
+  final _conversations = ConversationRepository(OfflineTransport());
+  final _contacts = ContactModel(ContactRepository(SessionPrivateStore()));
   final _controller = TextEditingController();
   String _query = '';
 
   @override
   void dispose() {
+    _contacts.dispose();
     _controller.dispose();
     _model.dispose();
     super.dispose();
   }
 
+  Widget _contactsButton(BuildContext context) => IconButton(
+    tooltip: 'Contacts',
+    icon: const Icon(Icons.contacts_outlined),
+    onPressed: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ContactScreen(
+          model: _contacts,
+          onRemove: _conversations.remove,
+          onOpen: (contact) => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => InboxScreen(
+                title: contact.name,
+                repository: _conversations.forContact(contact.id),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('NOTORYX DARKLINK')),
+    appBar: AppBar(
+      title: Text(widget.title),
+      actions: widget.repository == null ? [_contactsButton(context)] : null,
+    ),
     body: SafeArea(
       child: ListenableBuilder(
         listenable: _model,

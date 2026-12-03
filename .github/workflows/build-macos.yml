@@ -1,0 +1,76 @@
+name: build-macos
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+          cache: true
+
+      - name: Install CocoaPods
+        run: brew install cocoapods
+
+      - name: pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        run: flutter test --test-randomize-ordering-seed random
+
+      - name: Flutter setup (generates xcconfig + pods)
+        run: flutter build macos --debug
+
+      - name: Run XCTests
+        run: |
+          xcodebuild test \
+            -workspace macos/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -parallel-testing-enabled NO
+
+      - name: Build x86_64 (cross-compile on Apple Silicon)
+        run: |
+          # Flutter's xcframeworks contain both arm64 and x86_64 slices.
+          # xcodebuild picks the x86_64 slice when ARCHS=x86_64.
+          xcodebuild build \
+            -workspace macos/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            ARCHS=x86_64 \
+            ONLY_ACTIVE_ARCH=NO \
+            VALID_ARCHS=x86_64 \
+            SYMROOT="$(pwd)/build/x86_64"
+
+      - name: Verify architecture
+        run: |
+          lipo -info \
+            build/x86_64/Debug/notoryx_darklink.app/Contents/MacOS/notoryx_darklink
+          echo "--- FlutterMacOS ---"
+          lipo -info \
+            "build/x86_64/Debug/notoryx_darklink.app/Contents/Frameworks/FlutterMacOS.framework/Versions/A/FlutterMacOS"
+
+      - name: Archive x86_64 build
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/x86_64/Debug/notoryx_darklink.app \
+            darklink-macos-x86_64-debug.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darklink-macos-x86_64-debug
+          path: darklink-macos-x86_64-debug.zip
+          retention-days: 7

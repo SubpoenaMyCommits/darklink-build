@@ -14,13 +14,7 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.35.7'
-      - name: Generate missing web runner
-        run: |
-          if [ ! -d web ]; then
-            flutter create --platforms=web --project-name notoryx_darklink --org org.notoryx --no-pub .
-          fi
-          git diff --exit-code -- lib test pubspec.yaml
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test

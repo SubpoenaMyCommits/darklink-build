@@ -1,0 +1,89 @@
+variables:
+  FLUTTER_VERSION: "3.35.7"
+  PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH =~ /^feature\//
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages:
+  - validate
+  - build
+
+# ── Validate (Linux) ──────────────────────────────────────────────────────────
+
+validate:
+  stage: validate
+  image: ubuntu:24.04
+  tags:
+    - saas-linux-small-amd64
+  cache:
+    key: pub-$FLUTTER_VERSION
+    paths:
+      - .pub-cache/
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq curl git unzip xz-utils
+    - git clone --depth 1 --branch $FLUTTER_VERSION
+        https://github.com/flutter/flutter.git /opt/flutter
+    - export PATH="/opt/flutter/bin:$PATH"
+    - flutter precache --no-android --no-ios --no-macos --no-web --no-linux
+        --no-windows --no-fuchsia
+    - flutter pub get
+  script:
+    - dart format --output=none --set-exit-if-changed lib test
+    - flutter analyze --fatal-infos
+    - flutter test --test-randomize-ordering-seed random
+
+# ── macOS debug build — main branch only ─────────────────────────────────────
+
+build-macos:
+  stage: build
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  tags:
+    - saas-macos-medium-m2
+  variables:
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  cache:
+    key: pub-macos-$FLUTTER_VERSION
+    paths:
+      - .pub-cache/
+  before_script:
+    - brew install --quiet cocoapods || true
+    - git clone --depth 1 --branch $FLUTTER_VERSION
+        https://github.com/flutter/flutter.git /tmp/flutter
+    - export PATH="/tmp/flutter/bin:$PATH"
+    - flutter precache --macos
+    - flutter pub get
+  script:
+    - dart format --output=none --set-exit-if-changed lib test
+    - flutter analyze --fatal-infos
+    - flutter test --test-randomize-ordering-seed random
+    - |
+      swiftc macos/Runner/CompanionProtocol.swift tool/usb-protocol/main.swift \
+        -o "$TMPDIR/probe-test"
+      "$TMPDIR/probe-test"
+    - |
+      swiftc macos/Runner/Companion{Protocol,Port}.swift tool/usb-port/main.swift \
+        -o "$TMPDIR/port-test"
+      "$TMPDIR/port-test"
+    - flutter build macos --debug
+    - |
+      xcodebuild test \
+        -workspace macos/Runner.xcworkspace \
+        -scheme Runner \
+        -configuration Debug \
+        -destination 'platform=macOS' \
+        -parallel-testing-enabled NO
+    - |
+      ditto -c -k --sequesterRsrc --keepParent \
+        build/macos/Build/Products/Debug/notoryx_darklink.app \
+        darklink-macos-debug.zip
+  artifacts:
+    name: darklink-macos-debug
+    paths:
+      - darklink-macos-debug.zip
+    expire_in: 7 days
+    when: on_success
