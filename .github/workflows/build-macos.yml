@@ -74,3 +74,37 @@ jobs:
           name: darklink-macos-x86_64-debug
           path: darklink-macos-x86_64-debug.zip
           retention-days: 7
+
+      - name: Publish to GitLab releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //' | sed 's/+.*//' | tr -d ' ')
+          PROJECT="notoryx1%2Fnotoryx-darklink-releases"
+          FILE="darklink-macos-x86_64-debug.zip"
+          API="https://gitlab.com/api/v4/projects/$PROJECT"
+
+          echo "Publishing $FILE as $VERSION"
+
+          # Upload to generic package registry
+          curl --fail --silent --show-error \
+            --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+            --upload-file "$FILE" \
+            "$API/packages/generic/darklink/$VERSION/$FILE"
+
+          # Create release (409 = already exists, that's fine)
+          HTTP=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+            --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "{\"name\":\"NOTORYX DARKLINK $VERSION\",\"tag_name\":\"$VERSION\",\"description\":\"macOS Intel (x86_64) debug build.\"}" \
+            "$API/releases")
+          echo "Create release: $HTTP"
+
+          # Link asset (ignore duplicate error)
+          ASSET_URL="$API/packages/generic/darklink/$VERSION/$FILE"
+          curl --silent --show-error \
+            --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "{\"name\":\"darklink-macos-x86_64-debug.zip\",\"url\":\"$ASSET_URL\",\"link_type\":\"package\"}" \
+            "$API/releases/$VERSION/assets/links" || true
